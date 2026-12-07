@@ -8,5 +8,12 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    setupFiles: ['reflect-metadata'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.service.ts'],
+      exclude: ['src/**/*.spec.ts'],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+    },
   },
 });

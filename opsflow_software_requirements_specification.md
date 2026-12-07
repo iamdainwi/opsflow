@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS) — OpsFlow
 
 **Project Name:** OpsFlow — Enterprise Service Request & Approval Workflow System  
-**Tech Stack:** NestJS, TypeScript, Next.js (Optional Web Client), PostgreSQL (Prisma ORM), Redis, Docker  
+**Tech Stack:** NestJS, TypeScript, Next.js (Optional Web Client), MySQL (Drizzle ORM), Redis, Docker  
 **Target Role Alignment:** Enterprise Full-Stack / Backend Engineering & Technology Consulting
 
 ---
@@ -48,19 +48,19 @@
 ### 3.3 Immutable Audit Trail & Traceability
 
 - **FR-3.1 Automatic Audit Logging:** Every state-changing operation (ticket creation, assignment change, status transition, role update) must automatically generate an immutable record in the `AuditLog` table containing `ticketId`, `actorId`, `action`, `previousState`, `newState`, and `timestamp`.
-- **FR-3.2 Atomic Persistence:** Ticket updates and their corresponding audit log entries must execute within a single **PostgreSQL ACID transaction** (`prisma.$transaction`). If audit logging fails, the ticket update must roll back.
+- **FR-3.2 Atomic Persistence:** Ticket updates and their corresponding audit log entries must execute within a single **MySQL ACID transaction** (`db.transaction()`). If audit logging fails, the ticket update must roll back.
 - **FR-3.3 Audit History Retrieval:** Authorized users can fetch the chronological audit timeline for any ticket they have permission to view.
 
 ### 3.4 Dashboard Analytics & Caching
 
 - **FR-4.1 Aggregated Metrics Endpoint:** Provide a `GET /tickets/stats` endpoint returning ticket counts grouped by `status` and `priority`, plus average resolution turnaround time.
-- **FR-4.2 Cache-Aside Execution:** The stats endpoint must first query **Redis** (`tickets:dashboard:stats`). On a cache hit, return cached JSON immediately; on a cache miss, query PostgreSQL, populate Redis with a 120-second TTL, and return the result.
+- **FR-4.2 Cache-Aside Execution:** The stats endpoint must first query **Redis** (`tickets:dashboard:stats`). On a cache hit, return cached JSON immediately; on a cache miss, query MySQL, populate Redis with a 120-second TTL, and return the result.
 - **FR-4.3 Event-Driven Cache Invalidation:** Any ticket creation or status update must immediately invalidate (`DEL`) the `tickets:dashboard:stats` key in Redis to prevent stale dashboard metrics.
 
 ### 3.5 API Documentation & Health Checks
 
 - **FR-5.1 OpenAPI / Swagger Specification:** Expose interactive API documentation at `/api/docs` detailing request DTOs, response schemas, and Bearer auth headers.
-- **FR-5.2 System Health Endpoint:** Expose `GET /health` verifying live connectivity to both **PostgreSQL** and **Redis**.
+- **FR-5.2 System Health Endpoint:** Expose `GET /health` verifying live connectivity to both **MySQL** and **Redis**.
 
 ---
 
@@ -68,33 +68,33 @@
 
 ### 4.1 Performance & Scalability
 
-- **NFR-1.1 API Latency:** 95th percentile (`p95`) response time must be **< 50 ms** for Redis-cached endpoints and **< 200 ms** for indexed PostgreSQL read/write queries under standard load.
+- **NFR-1.1 API Latency:** 95th percentile (`p95`) response time must be **< 50 ms** for Redis-cached endpoints and **< 200 ms** for indexed MySQL read/write queries under standard load.
 - **NFR-1.2 Database Indexing:** Composite and single-column B-Tree indexes must be defined on high-query columns (`Ticket(status, createdAt)`, `Ticket(creatorId)`, `AuditLog(ticketId)`).
-- **NFR-1.3 Stateless Horizontal Scalability:** The NestJS backend must store zero in-memory session state (relying strictly on stateless JWTs and externalized Redis/PostgreSQL stores) so multiple container replicas can run behind a load balancer.
+- **NFR-1.3 Stateless Horizontal Scalability:** The NestJS backend must store zero in-memory session state (relying strictly on stateless JWTs and externalized Redis/MySQL stores) so multiple container replicas can run behind a load balancer.
 
 ### 4.2 Security & Data Integrity
 
 - **NFR-2.1 Strict Input Validation:** All incoming request bodies and query parameters must be validated using `class-validator` DTOs with `whitelist: true` and `forbidNonWhitelisted: true` to strip/reject unexpected payloads.
 - **NFR-2.2 Rate Limiting:** Implement Redis-backed sliding-window rate limiting (e.g., max **60 requests/minute** per IP/user on general endpoints and **10 requests/minute** on `/auth/login`) to mitigate brute-force and DoS attacks.
-- **NFR-2.3 SQL Injection Prevention:** All database operations must use parameterized queries via Prisma ORM; raw string-concatenated SQL is prohibited.
+- **NFR-2.3 SQL Injection Prevention:** All database operations must use parameterized queries via Drizzle ORM; raw string-concatenated SQL is prohibited.
 - **NFR-2.4 Secret Management:** Database credentials, Redis URLs, and JWT signing secrets must be injected via environment variables (`.env`) and excluded from version control (`.gitignore`).
 
 ### 4.3 Reliability & Maintainability
 
 - **NFR-3.1 Standardized Error Handling:** Implement a global exception filter returning uniform JSON error envelopes (`statusCode`, `timestamp`, `path`, `message`) without leaking stack traces in production.
-- **NFR-3.2 Modular Architecture:** Codebase must follow NestJS domain-driven module isolation (`AuthModule`, `TicketsModule`, `AuditModule`, `RedisModule`, `PrismaModule`) with clean separation between Controllers (HTTP layer) and Services (business logic).
+- **NFR-3.2 Modular Architecture:** Codebase must follow NestJS domain-driven module isolation (`AuthModule`, `TicketsModule`, `AuditModule`, `RedisModule`, `DrizzleModule`) with clean separation between Controllers (HTTP layer) and Services (business logic).
 - **NFR-3.3 Automated Testing:** Unit tests (Jest) must cover core RBAC rules, state-machine transition validations, and cache invalidation logic with $\ge 80\%$ service-layer coverage.
 
 ### 4.4 Portability & DevOps
 
-- **NFR-4.1 Containerized Deployment:** Provide a multi-stage `Dockerfile` and `docker-compose.yml` orchestrating the NestJS API, PostgreSQL 16, and Redis 7 so the entire stack boots locally with a single `docker compose up --build` command.
-- **NFR-4.2 Reproducible Schema Migrations:** All database schema changes must be tracked via versioned Prisma migration files (`prisma/migrations/`) rather than manual DDL edits.
+- **NFR-4.1 Containerized Deployment:** Provide a multi-stage `Dockerfile` and `docker-compose.yml` orchestrating the NestJS API, MySQL 9, and Redis 7 so the entire stack boots locally with a single `docker compose up --build` command.
+- **NFR-4.2 Reproducible Schema Migrations:** All database schema changes must be tracked via versioned Drizzle Kit migration files (`drizzle/`) rather than manual DDL edits.
 - **NFR-4.3 CI Pipeline:** Configure a GitHub Actions workflow that automatically runs linting, TypeScript compilation (`tsc --noEmit`), and unit tests on every pull request and push to `main`.
 
 ---
 
 ## 5. Summary of Interview Talking Points Covered by This SRS
 
-- **Why PostgreSQL + Prisma?** Relational integrity between users, tickets, and foreign-keyed audit logs, plus atomic ACID transactions (`$transaction`) when updating ticket status and writing audit trails simultaneously.
+- **Why MySQL + Drizzle ORM?** Relational integrity between users, tickets, and foreign-keyed audit logs, plus atomic ACID transactions (`db.transaction()`) when updating ticket status and writing audit trails simultaneously.
 - **Why Redis?** Solves two distinct bottlenecks: low-latency **cache-aside** aggregation for dashboard metrics (with explicit write invalidation) and **atomic counter rate-limiting** (`INCR` + `EXPIRE`) on authentication endpoints.
 - **Why NestJS?** Enforces clean enterprise architecture (Dependency Injection, Guards, Pipes, Interceptors, DTO validation) that mirrors large-scale client delivery codebases.

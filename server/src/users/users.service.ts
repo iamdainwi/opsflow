@@ -1,74 +1,106 @@
-import { CreateUserDto } from './dto/create-user.dto.js';
-import { UpdateUserDto } from './dto/update-user.dto.js';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import { createId } from '@paralleldrive/cuid2';
 import {
   InjectDrizzle,
   eq,
   users,
   type MySql2Database,
+  type Role,
 } from '../database/index.js';
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+const publicColumns = {
+  id: users.id,
+  name: users.name,
+  email: users.email,
+  role: users.roles,
+};
+
+const isDuplicateKeyError = (error: unknown): boolean => {
+  const e = error as { code?: string; cause?: { code?: string } };
+  return (e?.cause?.code ?? e?.code) === 'ER_DUP_ENTRY';
+};
 
 @Injectable()
 export class UsersService {
-  constructor(@InjectDrizzle() private readonly db: MySql2Database) {}
-  async create(createUserDto: CreateUserDto) {
+  constructor(
+    @InjectDrizzle() private readonly db: MySql2Database,
+    private readonly audit: AuditService,
+  ) {}
+
+  async create(input: {
+    name: string;
+    email: string;
+    password: string;
+  }): Promise<PublicUser> {
+    const id = createId();
     try {
-      const isExists = await this.db
-        .select()
-        .from(users)
-        .where(eq(users.email, createUserDto.email));
-      if (isExists.length > 0) {
+      await this.db.insert(users).values({ id, ...input });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
         throw new ConflictException('Email already registered');
       }
-      const result = await this.db.insert(users).values({
-        name: createUserDto.name,
-        email: createUserDto.email,
-        password: createUserDto.password,
-      });
-      return result;
-    } catch (error: unknown | any) {
-      throw new Error(error);
+      throw error;
     }
+    return { id, name: input.name, email: input.email, role: 'employee' };
   }
 
-  async findAll() {
-    return await this.db
-      .select({ name: users.name, email: users.email, role: users.roles })
-      .from(users);
+  findAll(): Promise<PublicUser[]> {
+    return this.db.select(publicColumns).from(users);
   }
 
-  async findOne(id: string) {
-    return await this.db
-      .select({ name: users.name, email: users.email, roles: users.roles })
-      .from(users)
-      .where(eq(users.id, id));
-  }
-
-  async findOneByEmail(email: string) {
+  async findById(id: string): Promise<PublicUser | undefined> {
     const [user] = await this.db
-      .select({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        password: users.password,
-        role: users.roles,
-      })
+      .select(publicColumns)
       .from(users)
-      .where(eq(users.email, email))
+      .where(eq(users.id, id))
       .limit(1);
-
     return user;
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async getById(id: string): Promise<PublicUser> {
+    const user = await this.findById(id);
+    if (!user) throw new NotFoundException('User not found');
+    return user;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+  async findByEmailWithPassword(email: string) {
+    const [user] = await this.db
+      .select({ ...publicColumns, password: users.password })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    return user;
+  }
+
+  async updateRole(
+    actorId: string,
+    id: string,
+    role: Role,
+  ): Promise<PublicUser> {
+    const user = await this.getById(id);
+    if (user.role === role) return user;
+
+    await this.db.transaction(async (tx) => {
+      await tx.update(users).set({ roles: role }).where(eq(users.id, id));
+      await this.audit.record(tx, {
+        actorId,
+        action: 'USER_ROLE_CHANGED',
+        previousState: { userId: id, role: user.role },
+        newState: { userId: id, role },
+      });
+    });
+    return { ...user, role };
   }
 }

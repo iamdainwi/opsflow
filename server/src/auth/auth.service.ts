@@ -1,45 +1,61 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service.js';
-import { LoginUserDto, RegisterUserDto } from './dto/auth.dto.js';
-import { PasswordHasher } from '@nestjs/authentication';
-@Injectable()
-export class AuthService {
-  constructor(
-    private readonly userServices: UsersService,
-    private readonly passwordHasher: PasswordHasher,
-  ) {}
+import type { JwtPayload } from './auth.types.js';
+import type { LoginUserDto, RegisterUserDto } from './dto/auth.dto.js';
 
-  async create(registerUserDto: RegisterUserDto) {
-    const hashedPassword = await this.passwordHasher.hash(
-      registerUserDto.password,
-    );
-    return await this.userServices.create({
-      ...registerUserDto,
-      password: hashedPassword,
-    });
+@Injectable()
+export class AuthService implements OnModuleInit {
+  private readonly saltRounds: number;
+  // Compared against when the email is unknown so response time doesn't reveal which emails exist.
+  private dummyHash: string;
+
+  constructor(
+    private readonly users: UsersService,
+    private readonly jwt: JwtService,
+    config: ConfigService,
+  ) {
+    this.saltRounds = config.get<number>('BCRYPT_SALT_ROUNDS', 12);
   }
 
-  async verify(loginUserDto: LoginUserDto) {
-    const found = await this.userServices.findOneByEmail(loginUserDto.email);
+  async onModuleInit() {
+    this.dummyHash = await bcrypt.hash('opsflow-dummy', this.saltRounds);
+  }
 
-    if (!found) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
+  async register(dto: RegisterUserDto) {
+    const password = await bcrypt.hash(dto.password, this.saltRounds);
+    return this.users.create({ name: dto.name, email: dto.email, password });
+  }
 
-    const valid = await this.passwordHasher.verify(
-      loginUserDto.password,
-      found.password,
+  async login(dto: LoginUserDto) {
+    const found = await this.users.findByEmailWithPassword(dto.email);
+    const valid = await bcrypt.compare(
+      dto.password,
+      found?.password ?? this.dummyHash,
     );
-
-    if (!valid) {
+    if (!found || !valid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    return {
-      id: found.id,
-      name: found.name,
+    const payload: JwtPayload = {
+      sub: found.id,
       email: found.email,
       role: found.role,
+    };
+    return {
+      accessToken: await this.jwt.signAsync(payload),
+      user: {
+        id: found.id,
+        name: found.name,
+        email: found.email,
+        role: found.role,
+      },
     };
   }
 }

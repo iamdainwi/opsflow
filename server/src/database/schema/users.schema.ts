@@ -6,6 +6,9 @@ import {
 } from 'drizzle-orm/mysql-core';
 import { createId } from '@paralleldrive/cuid2';
 
+export const ROLES = ['employee', 'manager', 'admin'] as const;
+export type Role = (typeof ROLES)[number];
+
 export const users = mysqlTable('users', {
   id: varchar({ length: 256 })
     .$defaultFn(() => createId())
@@ -14,9 +17,7 @@ export const users = mysqlTable('users', {
   name: varchar({ length: 256 }).notNull(),
   email: varchar({ length: 256 }).unique().notNull(),
   password: varchar({ length: 256 }).notNull(),
-  roles: mysqlEnum(['employee', 'manager', 'admin'])
-    .default('employee')
-    .notNull(),
+  roles: mysqlEnum(ROLES).default('employee').notNull(),
   created_at: timestamp().defaultNow().notNull(),
 });
 

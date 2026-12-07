@@ -1,21 +1,41 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { PublicUserDto } from '../users/dto/user-response.dto.js';
+import { Public } from '../common/decorators/public.decorator.js';
 import { AuthService } from './auth.service.js';
-import { LoginUserDto, RegisterUserDto } from './dto/auth.dto.js';
-import { Public } from '@nestjs/authentication';
+import {
+  LoginResponseDto,
+  LoginUserDto,
+  RegisterUserDto,
+} from './dto/auth.dto.js';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('/register')
   @Public()
-  create(@Body() createAuthDto: RegisterUserDto) {
-    return this.authService.create(createAuthDto);
+  @ApiCreatedResponse({ type: PublicUserDto })
+  @Post('register')
+  register(@Body() dto: RegisterUserDto) {
+    return this.authService.register(dto);
   }
 
-  @Post('/login')
   @Public()
-  async login(@Body() loginUserDto: LoginUserDto) {
-    return await this.authService.verify(loginUserDto);
+  @ApiOperation({ summary: 'Rate limited: 10 requests/minute per IP' })
+  @ApiOkResponse({ type: LoginResponseDto })
+  @Throttle({
+    default: { ttl: 60_000, limit: () => Number(process.env.RATE_LIMIT_LOGIN) },
+  })
+  @Post('login')
+  @HttpCode(200)
+  login(@Body() dto: LoginUserDto) {
+    return this.authService.login(dto);
   }
 }
