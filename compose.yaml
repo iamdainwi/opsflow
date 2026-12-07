@@ -55,7 +55,19 @@ services:
       BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-12}
       RATE_LIMIT_GENERAL: ${RATE_LIMIT_GENERAL:-60}
       RATE_LIMIT_LOGIN: ${RATE_LIMIT_LOGIN:-10}
-      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      # The web container proxies browser traffic and forwards client IPs via X-Forwarded-For.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+
+  web:
+    build: ./client
+    container_name: 'opsflow_web'
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '${WEB_PORT:-3001}:3000'
+    environment:
+      API_URL: http://api:3000
 
 volumes:
   mysql-data:

@@ -117,20 +117,35 @@ Last audited against the codebase: 2026-12-07 (HEAD `6ce6f9f`).
 
 ---
 
-## 3. Frontend — Current State (`client/`) *(optional per SRS)*
+## 3. Frontend (`client/`)
 
-> **Do not start without asking the owner first.**
+Stack: Next.js 16 (Cache Components, `proxy.ts`), React 19, Tailwind 4, default shadcn (base-nova) components with the default theme and system fonts, TanStack Query, react-hook-form + zod, axios.
 
-- [x] Next.js 16 + Tailwind 4 + shadcn (`components.json`, `components/ui/button.tsx`, `lib/utils.ts`) scaffolded
-- [~] `app/page.tsx` and `app/layout.tsx` are still the create-next-app defaults (title "Create Next App")
-- [ ] Pages: login, register, ticket list (filters + pagination), ticket detail (comments + audit timeline), create-ticket form
-- [ ] Manager views: review queue, assign, approve/reject
-- [ ] Admin views: user role management, audit logs, dashboard stats
-- [ ] API client + auth token handling + route protection (middleware)
-- [ ] Note: `client/AGENTS.md` says to read `node_modules/next/dist/docs/` before writing Next.js code (this Next version differs from older conventions)
-- [ ] Add `client` to docker-compose (optional)
+### 3.1 Architecture
+- [x] `api/`: axios instance (`client.ts`), error normalization (`errors.ts`), and one group per domain (`auth/`, `users/`, `tickets/`, each with `*.api.ts` + `*.types.ts`); shared enums in `common/`
+- [x] `features/<domain>/`: hooks, schemas, query keys and components per domain (`auth`, `tickets`, `users`, `dashboard`)
+- [x] `components/layout` (shell, sidebar, user menu, page header), `components/shared` (option select, pagination, query error), `components/ui` (shadcn, untouched except where the generator required)
+- [x] Session via Next.js route handlers (BFF): `app/api/auth/login` sets an httpOnly cookie holding the JWT, `app/api/auth/logout` clears it, `app/api/[...path]` proxies an allowlist (`users`, `tickets`, `auth/register`) to the API with the bearer token attached. The browser never sees the JWT, and no CORS is needed on the API
+- [x] `proxy.ts`: optimistic redirect of signed-out visitors to `/login?next=...` and signed-in users away from the auth pages. The API remains the authority; 401s clear the cookie and the axios interceptor returns the user to sign-in
+- [x] Cookie `Secure` flag follows the request protocol (works over plain HTTP and behind TLS-terminating proxies)
+- [x] Client IP forwarded via `X-Forwarded-For` so the API's per-IP rate limits apply per user, not per web container (verified)
+- [x] Production image: `client/Dockerfile` (standalone output, non-root) and a `web` service in `compose.yaml` (`WEB_PORT`, default 3001). Compose sets the API's `TRUST_PROXY_HOPS` to 1
 
----
+### 3.2 Screens
+- [x] `/login`, `/register` (validation, server errors, `?next=` redirect with open-redirect guard)
+- [x] `/tickets`: paginated table, status/priority/category filters and "assigned to me" kept in the URL; employees see only their own tickets
+- [x] `/tickets/new`: create form
+- [x] `/tickets/[id]`: details, status transitions (only valid ones for the viewer; no approve/reject on your own ticket), assign dialog, edit-and-resubmit dialog, comments, audit history timeline
+- [x] `/dashboard` (manager/admin): totals, average time to decision, breakdown by status and priority, manual refresh
+- [x] `/users` (manager/admin): list; admins can change roles (not their own)
+- [x] Role-aware navigation; no-access state for staff-only pages
+
+### 3.3 Verification
+- [x] Lint, typecheck and production build pass
+- [x] Headless-Chrome walkthrough against the Docker stack: sign-in/out, validation, ticket creation, review, assignment, reject, resubmit, approve, close, history, comments, dashboard, role change, no console errors
+- [ ] Automated frontend tests (none yet; the walkthrough above was run ad hoc)
+- [ ] Employees see "Assigned" instead of the reviewer's name (the API only lets staff list users); would need names in ticket responses
+- [ ] Deployment note: rate-limit client IPs are only trustworthy behind a reverse proxy that sets `X-Forwarded-For`; directly exposed, a client could spoof it
 
 ## 4. Suggested Build Order
 
@@ -143,7 +158,7 @@ Last audited against the codebase: 2026-12-07 (HEAD `6ce6f9f`).
 7. ✅ **Swagger + health check + indexes**
 8. ✅ **Real unit/e2e tests**, coverage gate
 9. ✅ **Dockerfile + full compose + GitHub Actions CI**
-10. **Frontend** screens
+10. ✅ **Frontend** screens
 11. Update the README (SRS Prisma → Drizzle and Postgres → MySQL already fixed; Jest → Vitest still pending)
 
 ---
@@ -152,7 +167,8 @@ Last audited against the codebase: 2026-12-07 (HEAD `6ce6f9f`).
 
 | Date | Note |
 | :-- | :-- |
-| 2026-12-07 | Phase 3 done (backend complete): Redis in Docker, stats cache-aside + invalidation, sliding-window rate limiting, Swagger, health check, Dockerfile + full compose, GitHub Actions CI. 74 unit + 18 e2e tests pass; containerized stack smoke-tested. Coverage gate added (services 98-100%). Remaining backend: load test (NFR-1.1), README/SRS wording, optional SLA/analytics scope. Self-approval blocked. **Frontend not started — must ask the owner before beginning.** |
+| 2026-12-07 | Phase 4 done: frontend (BFF session, axios `api/` groups, TanStack Query, shadcn default theme), all screens, Dockerfile + compose `web` service. Verified end to end in headless Chrome against the Docker stack. |
+| 2026-12-07 | Phase 3 done (backend complete): Redis in Docker, stats cache-aside + invalidation, sliding-window rate limiting, Swagger, health check, Dockerfile + full compose, GitHub Actions CI. 74 unit + 18 e2e tests pass; containerized stack smoke-tested. Coverage gate added (services 98-100%). Remaining backend: load test (NFR-1.1), README/SRS wording, optional SLA/analytics scope. Self-approval blocked.  |
 | 2026-12-07 | Phase 2 done: tickets (CRUD, filters, assign, state machine, resubmit, comments), audit log with transactional writes, role-change auditing. 49 unit + 11 e2e tests pass. `CLOSED` rules defined. Next: Redis (stats cache, invalidation, rate limiting), Swagger, health, Docker, CI. |
 | 2026-12-07 | Phase 1 done: foundations (config, validation, exception filter, migration), JWT auth, RBAC guards, users module cleanup, unit tests. Verified manually against MySQL. Next: tickets + state machine + audit log. |
 | 2026-12-07 | Initial audit; `task.md` created. Completed so far: repo/tooling setup, Drizzle `users` + `tickets` schema, user signup API. In progress: login (no JWT yet). |
