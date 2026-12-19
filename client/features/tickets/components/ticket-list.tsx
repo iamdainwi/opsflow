@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { PlusIcon, TicketIcon } from 'lucide-react';
 import { isStaff } from '@/api';
@@ -20,6 +22,10 @@ export function TicketList() {
   const staff = !!user && isStaff(user.role);
 
   const { mine, ...rest } = filters;
+  const [views, showViews] = useState<string[]>([]);
+  const storeKey = 'request-views-' + user?.id;
+  const readViews = () =>
+    JSON.parse(localStorage.getItem(storeKey) || '[]') as string[];
   const query = useTickets({
     ...rest,
     assigneeId: mine && user ? user.id : undefined,
@@ -28,7 +34,15 @@ export function TicketList() {
   return (
     <>
       <PageHeader
-        title="Tickets"
+        title={
+          filters.queue === 'review'
+            ? 'My approvals'
+            : filters.queue === 'mine'
+              ? 'My requests'
+              : filters.queue === 'overdue'
+                ? 'Overdue requests'
+                : 'Requests'
+        }
         description={
           staff
             ? 'All requests across the organization.'
@@ -36,10 +50,135 @@ export function TicketList() {
         }
         actions={
           <Button render={<Link href="/tickets/new" />} nativeButton={false}>
-            <PlusIcon /> New ticket
+            <PlusIcon /> New request
           </Button>
         }
       />
+      {staff && (
+        <nav
+          aria-label="Request queues"
+          className="flex flex-wrap items-center gap-2 text-sm"
+        >
+          {(
+            [
+              ['', 'All requests'],
+              ['mine', 'My requests'],
+              ['pending', 'Pending review'],
+              ['unassigned', 'Unassigned'],
+              ['due', 'Due soon'],
+              ['overdue', 'Overdue'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              className={
+                (!filters.mine && (filters.queue || '') === key
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground hover:text-primary') +
+                ' rounded-md px-3 py-2'
+              }
+              onClick={() =>
+                update({
+                  queue: key || undefined,
+                  mine: undefined,
+                  status: undefined,
+                })
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          update({
+            q: String(new FormData(e.currentTarget).get('q') || '').trim(),
+          });
+        }}
+      >
+        <input
+          className="control max-w-sm"
+          key={filters.q}
+          name="q"
+          defaultValue={filters.q}
+          placeholder="Search by title or REQ number"
+          aria-label="Search requests"
+        />
+        <Button variant="outline" type="submit">
+          Search
+        </Button>
+        <select
+          className="control max-w-40"
+          aria-label="Sort requests"
+          value={filters.sort || 'newest'}
+          onChange={(e) => update({ sort: e.target.value })}
+        >
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="deadline">Next deadline</option>
+        </select>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(window.location.href);
+              toast.success('Copied link');
+            } catch {
+              toast.error('Copy the URL from your browser');
+            }
+          }}
+        >
+          Copy view link
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            const saved = Array.from(
+              new Set([location.search, ...readViews()]),
+            ).slice(0, 12);
+            localStorage.setItem(storeKey, JSON.stringify(saved));
+            showViews(saved);
+            toast.success('View saved on this device');
+          }}
+        >
+          Save view
+        </Button>
+        <details
+          onToggle={(e) => {
+            if (e.currentTarget.open) showViews(readViews());
+          }}
+          className="w-full text-sm"
+        >
+          <summary className="cursor-pointer text-muted-foreground">
+            Saved views
+          </summary>
+          {views.map((v) => (
+            <div className="flex gap-3 py-1" key={v}>
+              <Link href={'/tickets' + v}>
+                {Array.from(
+                  new URLSearchParams(v),
+                  ([k, v]) => k + ' = ' + v,
+                ).join(' · ') || 'All requests'}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = views.filter((s) => s !== v);
+                  localStorage.setItem(storeKey, JSON.stringify(next));
+                  showViews(next);
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </details>
+      </form>
       <TicketFilters filters={filters} onChange={update} showMine={staff} />
 
       {query.isError ? (

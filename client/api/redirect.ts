@@ -8,4 +8,12 @@ export function redirectToLogin() {
 }
 
 export const isOnPublicPage = () =>
-  ['/login', '/register'].includes(window.location.pathname);
+  [
+    '/login',
+    '/register',
+    '/setup',
+    '/forgot',
+    '/reset',
+    '/invite',
+    '/enroll',
+  ].includes(window.location.pathname);

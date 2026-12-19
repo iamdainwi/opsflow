@@ -29,6 +29,16 @@ function describe(
       const fields = Object.keys(next).filter((key) => key !== 'status');
       return `resubmitted the ticket (updated ${fields.map(humanize).join(', ').toLowerCase()})`;
     }
+    case 'COMMENT_ADDED':
+      return 'added a comment';
+    case 'ATTACHMENT_ADDED':
+      return 'attached a file';
+    case 'ATTACHMENT_REMOVED':
+      return 'removed a file';
+    case 'POLICY_CHANGED':
+      return 'updated routing';
+    case 'ACCOUNT_CHANGED':
+      return 'updated an account';
     case 'USER_ROLE_CHANGED':
       return `changed a role to ${humanize(String(next.role))}`;
   }
@@ -51,6 +61,9 @@ export function AuditTimeline({ ticketId }: { ticketId: string }) {
             <span className="font-medium">{entry.actorName}</span>{' '}
             {describe(entry, nameOf)}
           </p>
+          {typeof entry.newState?.reason === 'string' && (
+            <p className="my-2 whitespace-pre-wrap">{entry.newState.reason}</p>
+          )}
           <time className="text-xs text-muted-foreground">
             {formatDateTime(entry.createdAt)}
           </time>

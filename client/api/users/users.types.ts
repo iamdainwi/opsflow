@@ -1,8 +1,3 @@
-import type { Role } from '../common/enums';
+import type { components } from '../generated';
 
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-}
+export type User = components['schemas']['PublicUserDto'];

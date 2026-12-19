@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+cd "$(dirname "$0")"
+umask 077
+envfile=.env.production
+compose() { docker compose --env-file "$envfile" -f compose.production.yaml "$@"; }
+database() { compose exec -T database sh -ec 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql -uroot opsflow'; }
+resume() {
+ compose up -d --no-deps --no-recreate --wait api
+ compose up -d --no-deps --no-recreate --wait worker web
+}
+checkpoint() {
+ local dir
+ dir="backups/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+ mkdir -p "$dir"
+ compose stop web worker api
+ trap 'resume' EXIT
+ cp "$envfile" "$dir/config"
+ compose exec -T database sh -ec 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysqldump --single-transaction --no-tablespaces --set-gtid-purged=OFF -uroot opsflow' | gzip > "$dir/db.sql.gz"
+ compose run --rm --no-deps -T api tar -C /app/attachments -czf - . > "$dir/uploads.tar.gz"
+ gzip -t "$dir/db.sql.gz"
+ tar -tzf "$dir/uploads.tar.gz" >/dev/null
+ (cd "$dir"; openssl dgst -sha256 config db.sql.gz uploads.tar.gz > checksums)
+ echo "Backup saved in $dir. Back up any external S3 bucket separately."
+ trap - EXIT
+}
+launch() {
+ compose up -d --wait database redis
+ compose up --no-deps --force-recreate --exit-code-from migrate migrate
+ compose up -d --wait --no-deps api
+ compose up -d --wait --no-deps worker web edge
+}
+prepare() {
+ if grep -q '^REGISTRY=.' "$envfile"; then compose pull; else compose build migrate web; fi
+}
+command -v docker >/dev/null
+docker compose version >/dev/null
+if [[ "${1:-}" != install && ! -f "$envfile" ]]; then echo 'Run ./opsflow install DOMAIN first.' >&2; exit 1; fi
+case "${1:-}" in
+ install)
+ if [[ ! -f "$envfile" ]]; then
+ [[ "${2:-}" =~ ^[A-Za-z0-9][.A-Za-z0-9-]+$ ]] || { echo 'Provide a DNS name with no protocol or port.' >&2; exit 1; }
+ cat > "$envfile" <<ENV
+DOMAIN=$2
+MYSQL_ROOT_PASSWORD=$(openssl rand -hex 32)
+MYSQL_PASSWORD=$(openssl rand -hex 32)
+JWT_SECRET=$(openssl rand -hex 48)
+SETUP_TOKEN=$(openssl rand -hex 32)
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+REGISTRY=${REGISTRY:-}
+VERSION=${VERSION:-0.2.0}
+ENV
+ fi
+ compose config -q
+ prepare
+ launch
+ echo 'Open your HTTPS domain. The setup token is in .env.production.'
+ ;;
+ status) compose ps -a ;;
+ backup) checkpoint; resume ;;
+ upgrade)
+ compose config -q
+ prepare
+ checkpoint
+ launch
+ ;;
+ restore)
+ dir="${2:?Specify a trusted backup directory}"
+ [[ "${3:-}" = --confirm-replace ]] || { echo 'Restore replaces instance data. Append --confirm-replace.'; exit 1; }
+ (cd "$dir"; openssl dgst -sha256 config db.sql.gz uploads.tar.gz | cmp - checksums)
+ gzip -t "$dir/db.sql.gz"
+ tar -tzf "$dir/uploads.tar.gz" >/dev/null
+ cmp <(grep '^JWT_SECRET=' "$envfile") <(grep '^JWT_SECRET=' "$dir/config") || { echo 'Restore the original JWT_SECRET before restoring data.'; exit 1; }
+ compose up -d --wait database redis
+ compose stop web worker api
+ gzip -dc "$dir/db.sql.gz" | database
+ compose run --rm --no-deps -T api sh -ec 'cd /app/attachments; rm -rf -- ./*; tar -xzf -' < "$dir/uploads.tar.gz"
+ compose exec -T redis redis-cli FLUSHDB >/dev/null
+ launch
+ ;;
+ diagnostics)
+ docker compose version
+ compose ps -a
+ compose exec -T api node -e "fetch('http://localhost:3000/health').then(r=>console.log('Dependencies',r.status))"
+ database <<< 'SELECT COUNT(*) AS pending_or_failed_mail FROM outbox WHERE state <> "sent";'
+ ;;
+ *) echo 'Usage: ./opsflow install DOMAIN | status | backup | restore DIR --confirm-replace | upgrade | diagnostics'; exit 1 ;;
+esac

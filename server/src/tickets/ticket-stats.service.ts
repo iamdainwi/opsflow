@@ -85,7 +85,15 @@ export class TicketStatsService {
         })
         .from(tickets)
         .innerJoin(decisions, eq(decisions.ticketId, tickets.id))
-        .where(inArray(tickets.status, ['APPROVED', 'REJECTED', 'CLOSED'])),
+        .where(
+          inArray(tickets.status, [
+            'APPROVED',
+            'REJECTED',
+            'CLOSED',
+            'IN_FULFILLMENT',
+            'FULFILLED',
+          ]),
+        ),
     ]);
 
     const byStatus = zeroed(TICKET_STATUSES);

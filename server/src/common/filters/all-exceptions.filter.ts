@@ -34,8 +34,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (!isHttp) {
       this.logger.error(
-        `${request.method} ${request.url}`,
-        exception instanceof Error ? exception.stack : String(exception),
+        JSON.stringify({
+          method: request.method,
+          path: request.url.split('?')[0],
+          error: exception instanceof Error ? exception.name : 'Error',
+        }),
       );
     }
 

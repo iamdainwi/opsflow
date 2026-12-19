@@ -2,6 +2,7 @@ import { PublicUserDto } from '../../users/dto/user-response.dto.js';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsOptional,
   IsNotEmpty,
   IsString,
   MaxLength,
@@ -30,6 +31,7 @@ export class RegisterUserDto {
 }
 
 export class LoginUserDto {
+  @IsOptional() @IsString() @MaxLength(32) code?: string;
   @IsEmail()
   @Transform(normalizeEmail)
   email: string;

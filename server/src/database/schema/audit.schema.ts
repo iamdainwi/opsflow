@@ -18,6 +18,11 @@ export const AUDIT_ACTIONS = [
   'TICKET_STATUS_CHANGED',
   'TICKET_RESUBMITTED',
   'USER_ROLE_CHANGED',
+  'ACCOUNT_CHANGED',
+  'POLICY_CHANGED',
+  'COMMENT_ADDED',
+  'ATTACHMENT_ADDED',
+  'ATTACHMENT_REMOVED',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

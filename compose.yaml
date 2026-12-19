@@ -51,6 +51,8 @@ services:
       DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@database:3306/${MYSQL_DATABASE}
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
+      SETUP_TOKEN: ${SETUP_TOKEN:?Generate a setup token}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3001}
       JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-3600}
       BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-12}
       RATE_LIMIT_GENERAL: ${RATE_LIMIT_GENERAL:-60}
@@ -68,6 +70,7 @@ services:
       - '${WEB_PORT:-3001}:3000'
     environment:
       API_URL: http://api:3000
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3001}
 
 volumes:
   mysql-data:

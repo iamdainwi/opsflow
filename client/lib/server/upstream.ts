@@ -14,6 +14,17 @@ interface UpstreamInit {
 }
 
 export async function callApi(request: NextRequest, init: UpstreamInit) {
+  const origin = request.headers.get('origin');
+  if (
+    init.method !== 'GET' &&
+    ((origin &&
+      origin !== (process.env.PUBLIC_URL || request.nextUrl.origin)) ||
+      request.headers.get('sec-fetch-site') === 'cross-site')
+  )
+    return Response.json(
+      { message: 'Invalid request origin' },
+      { status: 403 },
+    );
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
@@ -50,6 +61,10 @@ export async function relay(request: NextRequest, upstream: Response) {
   const response = new NextResponse(body, {
     status: upstream.status,
     headers: {
+      'Cache-Control': 'private, no-store',
+      ...(upstream.headers.has('x-request-id')
+        ? { 'X-Request-ID': upstream.headers.get('x-request-id')! }
+        : {}),
       'Content-Type':
         upstream.headers.get('content-type') ?? 'application/json',
       ...(upstream.headers.get('retry-after')

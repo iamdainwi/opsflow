@@ -46,6 +46,10 @@ describe('TicketStatsService', () => {
       APPROVED: 1,
       REJECTED: 0,
       CLOSED: 0,
+      IN_FULFILLMENT: 0,
+      FULFILLED: 0,
+      CANCELLED: 0,
+      CHANGES_REQUESTED: 0,
     });
     expect(stats.byPriority).toEqual({
       LOW: 0,

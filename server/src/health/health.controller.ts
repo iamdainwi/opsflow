@@ -34,6 +34,12 @@ export class HealthController {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {}
 
+  @Get('live')
+  @Public()
+  @SkipThrottle()
+  live() {
+    return { status: 'ok' };
+  }
   @Get()
   @Public()
   @SkipThrottle()

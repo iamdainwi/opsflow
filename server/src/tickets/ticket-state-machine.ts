@@ -8,6 +8,10 @@ const STAFF_TRANSITIONS: Record<TicketStatus, readonly TicketStatus[]> = {
   APPROVED: ['CLOSED'],
   REJECTED: ['CLOSED'],
   CLOSED: [],
+  IN_FULFILLMENT: [],
+  FULFILLED: [],
+  CANCELLED: [],
+  CHANGES_REQUESTED: [],
 };
 
 export const canStaffTransition = (from: TicketStatus, to: TicketStatus) =>

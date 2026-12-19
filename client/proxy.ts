@@ -1,13 +1,23 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/server/config';
 
-const AUTH_PAGES = ['/login', '/register'];
+const AUTH_PAGES = [
+  '/login',
+  '/register',
+  '/setup',
+  '/forgot',
+  '/reset',
+  '/invite',
+  '/enroll',
+];
 
 // Optimistic check only: it keeps signed-out visitors off app pages. The API
 // remains the authority on whether a token is valid and what it may do.
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const hasSession = request.cookies.has(SESSION_COOKIE);
+  if (pathname === '/enroll' || pathname === '/about')
+    return NextResponse.next();
   const isAuthPage = AUTH_PAGES.includes(pathname);
 
   if (!hasSession && !isAuthPage) {

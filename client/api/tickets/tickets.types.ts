@@ -5,7 +5,18 @@ import type {
   TicketStatus,
 } from '../common/enums';
 
+import type { components } from '../generated';
+export type Policy = components['schemas']['PolicyDto'] & { id: number };
 export interface Ticket {
+  number?: number;
+  policy?: Policy;
+  answers?: Record<string, string>;
+  actions?: TicketStatus[];
+  canAssign?: boolean;
+  canResubmit?: boolean;
+  version?: number;
+  dueAt?: string;
+  pausedAt?: string;
   id: string;
   title: string;
   description: string | null;
@@ -24,6 +35,9 @@ export interface Paginated<T> {
 }
 
 export interface ListTicketsParams {
+  q?: string;
+  queue?: string;
+  sort?: string;
   page?: number;
   limit?: number;
   status?: TicketStatus;
@@ -32,16 +46,9 @@ export interface ListTicketsParams {
   assigneeId?: string;
 }
 
-export interface CreateTicketPayload {
-  title: string;
-  description: string;
-  category: TicketCategory;
-  priority?: TicketPriority;
-}
+export type CreateTicketPayload = components['schemas']['CreateTicketDto'];
 
-export type ResubmitTicketPayload = Partial<
-  Pick<CreateTicketPayload, 'title' | 'description' | 'category' | 'priority'>
->;
+export type ResubmitTicketPayload = components['schemas']['ResubmitTicketDto'];
 
 export interface AuditEntry {
   id: string;
@@ -54,6 +61,7 @@ export interface AuditEntry {
 }
 
 export interface TicketComment {
+  internal?: boolean;
   id: string;
   authorId: string;
   authorName: string;

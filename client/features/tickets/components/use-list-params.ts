@@ -27,6 +27,12 @@ export function useListParams() {
   const filters: ListFilters = {
     page: Number.isInteger(page) && page > 0 ? page : 1,
     limit: PAGE_SIZE,
+    q: searchParams.get('q') || undefined,
+    sort: pick(['oldest', 'newest', 'deadline'], searchParams.get('sort')),
+    queue: pick(
+      ['pending', 'mine', 'due', 'overdue', 'review', 'unassigned'],
+      searchParams.get('queue'),
+    ),
     status: pick(TICKET_STATUSES, searchParams.get('status')),
     priority: pick(TICKET_PRIORITIES, searchParams.get('priority')),
     category: pick(TICKET_CATEGORIES, searchParams.get('category')),

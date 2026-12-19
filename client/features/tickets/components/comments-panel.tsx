@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Loader2Icon } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
@@ -9,9 +10,16 @@ import { QueryError } from '@/components/shared/query-error';
 import { formatDateTime } from '@/lib/format';
 import { useAddComment, useTicketComments } from '../hooks';
 
-export function CommentsPanel({ ticketId }: { ticketId: string }) {
+export function CommentsPanel({
+  ticketId,
+  staff,
+}: {
+  ticketId: string;
+  staff?: boolean;
+}) {
+  const [internal, setInternal] = useState(false);
   const comments = useTicketComments(ticketId);
-  const add = useAddComment(ticketId);
+  const add = useAddComment(ticketId, staff && internal);
   const { register, handleSubmit, reset, control } = useForm<{ body: string }>({
     defaultValues: { body: '' },
   });
@@ -30,12 +38,17 @@ export function CommentsPanel({ ticketId }: { ticketId: string }) {
           {comments.data.map((comment) => (
             <li key={comment.id} className="rounded-lg border p-3">
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-medium">{comment.authorName}</span>
+                <span className="font-medium">
+                  {comment.authorName}
+                  {comment.internal ? ' · Staff only' : ''}
+                </span>
                 <time className="text-xs text-muted-foreground">
                   {formatDateTime(comment.createdAt)}
                 </time>
               </div>
-              <p className="mt-1 text-sm whitespace-pre-wrap">{comment.body}</p>
+              <p className="mt-1 text-sm whitespace-pre-wrap break-words">
+                {comment.body}
+              </p>
             </li>
           ))}
         </ul>
@@ -53,6 +66,16 @@ export function CommentsPanel({ ticketId }: { ticketId: string }) {
           maxLength={5000}
           {...register('body')}
         />
+        {staff && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={internal}
+              onChange={(e) => setInternal(e.target.checked)}
+            />{' '}
+            Private staff note · Mention staff with @name@company.com
+          </label>
+        )}
         <Button type="submit" disabled={empty || add.isPending}>
           {add.isPending && <Loader2Icon className="animate-spin" />}
           Comment

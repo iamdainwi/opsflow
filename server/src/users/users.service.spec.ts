@@ -10,6 +10,7 @@ describe('UsersService', () => {
   const values = vi.fn();
   const where = vi.fn();
   const db = {
+    delete: () => ({ where: vi.fn() }),
     insert: vi.fn(() => ({ values })),
     select: vi.fn(),
     update: vi.fn(() => ({ set: () => ({ where }) })),
@@ -19,7 +20,13 @@ describe('UsersService', () => {
   const service = new UsersService(db as never, audit as never);
   const input = { name: 'Ada', email: 'a@x.com', password: 'hash' };
 
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    const locked = { for: async () => [{ roles: 'admin' }] };
+    db.select.mockReturnValue({
+      from: () => ({ ...locked, where: () => locked }),
+    });
+  });
 
   it('creates users with the employee role', async () => {
     values.mockResolvedValue(undefined);

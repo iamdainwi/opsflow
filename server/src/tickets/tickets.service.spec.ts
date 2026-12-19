@@ -14,6 +14,16 @@ const employee: AuthUser = { id: 'e1', email: 'e@x.com', role: 'employee' };
 
 const ticket = (overrides: Partial<Ticket> = {}): Ticket => ({
   id: 't1',
+  number: 1,
+  version: 1,
+  policy: null,
+  answers: null,
+  dueAt: null,
+  pausedAt: null,
+  decidedAt: null,
+  fulfilledAt: null,
+  reviewLate: null,
+  fulfillLate: null,
   title: 'VPN',
   description: 'Need VPN',
   category: 'IT_ACCESS',
@@ -290,6 +300,7 @@ describe('TicketsService', () => {
       found(ticket());
       const values = vi.fn();
       db.insert.mockReturnValue({ values });
+      db.transaction.mockImplementationOnce((fn) => fn(db));
       const comment = await service.addComment(employee, 't1', { body: 'hi' });
       expect(comment).toMatchObject({
         ticketId: 't1',

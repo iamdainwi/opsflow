@@ -2,6 +2,7 @@ import autocannon from 'autocannon';
 import { createId } from '@paralleldrive/cuid2';
 import mysql from 'mysql2/promise';
 
+const runId=createId()
 const API = process.env.LOAD_API_URL ?? 'http://localhost:3100';
 const DB = process.env.DATABASE_URL;
 const TICKETS = Number(process.env.LOAD_TICKETS ?? 10000);
@@ -41,8 +42,8 @@ const run = async (title, opts) => {
 };
 
 try {
-  const emp = { name: 'Load Employee', email: 'emp@load.test', password: PASSWORD };
-  const mgr = { name: 'Load Manager', email: 'mgr@load.test', password: PASSWORD };
+  const emp = { name: 'Load Employee', email: runId+'-emp@load.test', password: PASSWORD };
+  const mgr = { name: 'Load Manager', email: runId+'-mgr@load.test', password: PASSWORD };
   for (const u of [emp, mgr]) await call('/auth/register', { method: 'POST', body: JSON.stringify(u) });
   await db.query("UPDATE users SET roles='manager' WHERE email=?", [mgr.email]);
   const [[empRow]] = await db.query('SELECT id FROM users WHERE email=?', [emp.email]);
@@ -82,9 +83,10 @@ try {
   }));
   console.table(results);
 } finally {
-  await db.query("DELETE a FROM audit_logs a JOIN users u ON a.actor_id=u.id WHERE u.email LIKE '%@load.test'");
-  await db.query("DELETE c FROM ticket_comments c JOIN users u ON c.author_id=u.id WHERE u.email LIKE '%@load.test'");
-  await db.query("DELETE t FROM tickets t JOIN users u ON t.created_by=u.id WHERE u.email LIKE '%@load.test'");
-  await db.query("DELETE FROM users WHERE email LIKE '%@load.test'");
+  const emails=[runId+'-emp@load.test',runId+'-mgr@load.test']
+  for(const [table,column] of [['audit_logs','actor_id'],['ticket_comments','author_id'],['tickets','created_by'],['sessions','user_id']]){
+    await db.query('DELETE t FROM '+table+' t JOIN users u ON t.'+column+'=u.id WHERE u.email IN (?)',[emails])
+  }
+  await db.query('DELETE FROM users WHERE email IN (?)',[emails])
   await db.end();
 }
