@@ -9,6 +9,10 @@ const STAFF_TRANSITIONS: Record<TicketStatus, readonly TicketStatus[]> = {
   APPROVED: ['CLOSED'],
   REJECTED: ['CLOSED'],
   CLOSED: [],
+  IN_FULFILLMENT: [],
+  FULFILLED: [],
+  CANCELLED: [],
+  CHANGES_REQUESTED: [],
 };
 
 export const TRANSITION_LABEL: Record<TicketStatus, string> = {
@@ -17,6 +21,10 @@ export const TRANSITION_LABEL: Record<TicketStatus, string> = {
   APPROVED: 'Approve',
   REJECTED: 'Reject',
   CLOSED: 'Close ticket',
+  IN_FULFILLMENT: 'Start fulfillment',
+  FULFILLED: 'Mark fulfilled',
+  CHANGES_REQUESTED: 'Request changes',
+  CANCELLED: 'Cancel request',
 };
 
 export function availableTransitions(

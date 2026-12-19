@@ -29,7 +29,9 @@ export const ticketsApi = {
     http.get<AuditEntry[]>(`/tickets/${id}/audit`).then((r) => r.data),
   comments: (id: string) =>
     http.get<TicketComment[]>(`/tickets/${id}/comments`).then((r) => r.data),
-  addComment: (id: string, body: string) =>
-    http.post(`/tickets/${id}/comments`, { body }).then((r) => r.data),
+  addComment: (id: string, body: string, internal = false) =>
+    http
+      .post(`/tickets/${id}/comments`, { body, internal })
+      .then((r) => r.data),
   stats: () => http.get<TicketStats>('/tickets/stats').then((r) => r.data),
 };

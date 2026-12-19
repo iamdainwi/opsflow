@@ -28,4 +28,6 @@ export function formatDuration(totalSeconds: number) {
 }
 
 export const safeRedirectPath = (next: string | null) =>
-  next && next.startsWith('/') && !next.startsWith('//') ? next : '/tickets';
+  next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')
+    ? next
+    : '/tickets';

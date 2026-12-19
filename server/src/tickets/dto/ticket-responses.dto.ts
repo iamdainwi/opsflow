@@ -10,7 +10,27 @@ import {
   type TicketStatus,
 } from '../../database/index.js';
 
+import { PolicyDto } from './tickets.dto.js';
 export class TicketDto {
+  number: number;
+  version: number;
+  @ApiPropertyOptional({ type: PolicyDto, nullable: true }) policy?: PolicyDto;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    nullable: true,
+  })
+  answers?: Record<string, string>;
+  @ApiPropertyOptional({ enum: TICKET_STATUSES, isArray: true })
+  actions?: TicketStatus[];
+  canAssign?: boolean;
+  canResubmit?: boolean;
+  dueAt?: Date;
+  pausedAt?: Date;
+  decidedAt?: Date;
+  fulfilledAt?: Date;
+  reviewLate?: boolean;
+  fulfillLate?: boolean;
   id: string;
   title: string;
   @ApiPropertyOptional({ nullable: true, type: String })
@@ -54,6 +74,7 @@ export class AuditEntryDto {
 }
 
 export class CommentDto {
+  internal?: boolean;
   id: string;
   authorId: string;
   authorName: string;

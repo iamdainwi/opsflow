@@ -5,3 +5,7 @@ test
 *.tsbuildinfo
 Dockerfile
 .dockerignore
+
+coverage
+attachments
+.env.*

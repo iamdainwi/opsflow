@@ -19,6 +19,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
 COPY package.json ./
+RUN mkdir /app/attachments && chown node:node /app/attachments
 USER node
 EXPOSE 3000
 CMD ["sh", "-c", "node dist/database/migrate.js && node dist/main.js"]

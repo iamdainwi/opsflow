@@ -1,4 +1,10 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+} from '@nestjs/common';
 import {
   ApiOkResponse,
   ApiCreatedResponse,
@@ -24,6 +30,8 @@ export class AuthController {
   @ApiCreatedResponse({ type: PublicUserDto })
   @Post('register')
   register(@Body() dto: RegisterUserDto) {
+    if (process.env.ALLOW_REGISTRATION !== 'true')
+      throw new ForbiddenException('Ask your administrator for an invitation');
     return this.authService.register(dto);
   }
 

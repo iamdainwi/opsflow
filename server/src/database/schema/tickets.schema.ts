@@ -1,6 +1,9 @@
 import { sql } from 'drizzle-orm';
 import {
   text,
+  boolean,
+  json,
+  int,
   varchar,
   timestamp,
   mysqlTable,
@@ -22,6 +25,10 @@ export const TICKET_STATUSES = [
   'APPROVED',
   'REJECTED',
   'CLOSED',
+  'CHANGES_REQUESTED',
+  'IN_FULFILLMENT',
+  'FULFILLED',
+  'CANCELLED',
 ] as const;
 
 export type TicketCategory = (typeof TICKET_CATEGORIES)[number];
@@ -35,6 +42,16 @@ export const tickets = mysqlTable(
       .$defaultFn(() => createId())
       .primaryKey()
       .notNull(),
+    number: int().autoincrement().unique().notNull(),
+    version: int().default(1).notNull(),
+    policy: json().$type<import('./operations.schema.js').Policy>(),
+    answers: json().$type<Record<string, string>>(),
+    dueAt: timestamp('due_at'),
+    pausedAt: timestamp('paused_at'),
+    decidedAt: timestamp('decided_at'),
+    fulfilledAt: timestamp('fulfilled_at'),
+    reviewLate: boolean('review_late'),
+    fulfillLate: boolean('fulfill_late'),
     title: varchar({ length: 256 }).notNull(),
     description: text(),
     category: mysqlEnum(TICKET_CATEGORIES).default('IT_ACCESS').notNull(),
@@ -50,6 +67,7 @@ export const tickets = mysqlTable(
     updatedAt: timestamp('updated_at').defaultNow().notNull().onUpdateNow(),
   },
   (t) => [
+    index('tickets_due').on(t.dueAt),
     index('tickets_status_created_at_idx').on(t.status, t.createdAt),
     index('tickets_created_by_idx').on(t.createdBy),
     index('tickets_assignee_id_idx').on(t.assigneeId),
@@ -69,6 +87,7 @@ export const ticketComments = mysqlTable(
     authorId: varchar('author_id', { length: 256 })
       .references(() => users.id)
       .notNull(),
+    internal: boolean().default(false).notNull(),
     body: text().notNull(),
     createdAt: timestamp('created_at', { fsp: 3 })
       .default(sql`(CURRENT_TIMESTAMP(3))`)

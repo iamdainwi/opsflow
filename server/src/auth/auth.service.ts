@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   OnModuleInit,
   UnauthorizedException,
@@ -29,21 +30,33 @@ export class AuthService implements OnModuleInit {
   }
 
   async register(dto: RegisterUserDto) {
+    if (Buffer.byteLength(dto.password) > 72)
+      throw new BadRequestException('Password exceeds 72 bytes');
     const password = await bcrypt.hash(dto.password, this.saltRounds);
     return this.users.create({ name: dto.name, email: dto.email, password });
   }
 
-  async login(dto: LoginUserDto) {
+  async credentials(dto: LoginUserDto) {
     const found = await this.users.findByEmailWithPassword(dto.email);
     const valid = await bcrypt.compare(
       dto.password,
       found?.password ?? this.dummyHash,
     );
-    if (!found || !valid) {
+    if (!found || !valid || found.suspended) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    return found;
+  }
+  async login(dto: LoginUserDto) {
+    const found = await this.credentials(dto);
+    const sid = await this.users.openSession(
+      found.id,
+      found.password,
+      dto.code,
+    );
     const payload: JwtPayload = {
+      sid,
       sub: found.id,
       email: found.email,
       role: found.role,

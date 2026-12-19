@@ -20,8 +20,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   // Role is re-read from the DB so demotions take effect before the token expires.
   async validate(payload: JwtPayload): Promise<AuthUser> {
-    const user = await this.users.findById(payload.sub);
+    const user = await this.users.fromSession(payload.sub, payload.sid);
     if (!user) throw new UnauthorizedException();
-    return { id: user.id, email: user.email, role: user.role };
+    return {
+      sid: payload.sid,
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    };
   }
 }

@@ -41,7 +41,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:cov
       - run: npm run build
       - run: npm run db:migrate
       - run: npm run test:e2e
@@ -52,7 +52,15 @@ jobs:
       run:
         working-directory: client
     env:
-      API_URL: http://localhost:3000
+      API_URL: http://127.0.0.1:3000
+      MYSQL_ROOT_PASSWORD: local-only-ci-root
+      MYSQL_USER: opsflow
+      MYSQL_PASSWORD: local-only-ci
+      MYSQL_DATABASE: opsflow
+      DATABASE_URL: mysql://opsflow:local-only-ci@127.0.0.1:3306/opsflow
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: ci-only-secret-at-least-32-characters-long
+      RATE_LIMIT_GENERAL: 500
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,3 +73,26 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Run installation and delivery smoke test
+        env:
+          PUBLIC_URL: http://127.0.0.1:33111
+        run: |
+          export SETUP_TOKEN=$(openssl rand -hex 32)
+          cd ..
+          docker compose -p browser -f compose.yaml up -d --wait database redis
+          cd server
+          npm ci
+          npm run db:migrate
+          npm run build
+          node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          cd ../client
+          npm run start -- -p 33111 > "$RUNNER_TEMP/web.log" 2>&1 &
+          for i in {1..60}; do
+            curl -fsS http://127.0.0.1:33111/api/account/setup && break
+            sleep 1
+          done
+          npm run generate:api
+          git diff --exit-code -- api/generated.d.ts
+          npm run test:browser

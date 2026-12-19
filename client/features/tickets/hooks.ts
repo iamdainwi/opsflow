@@ -57,6 +57,7 @@ function useInvalidateTicket(id?: string) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ticketKeys.lists() }),
       queryClient.invalidateQueries({ queryKey: ticketKeys.stats() }),
+      queryClient.invalidateQueries({ queryKey: ['report'] }),
       ...(id
         ? [
             queryClient.invalidateQueries({ queryKey: ticketKeys.detail(id) }),
@@ -121,11 +122,14 @@ export function useResubmitTicket(id: string) {
   });
 }
 
-export function useAddComment(id: string) {
+export function useAddComment(id: string, internal = false) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: string) => ticketsApi.addComment(id, body),
+    mutationFn: (body: string) =>
+      internal
+        ? ticketsApi.addComment(id, body, true)
+        : ticketsApi.addComment(id, body),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ticketKeys.comments(id) }),
     onError: (error) => toast.error(getErrorMessage(error)),

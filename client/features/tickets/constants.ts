@@ -16,6 +16,10 @@ export const STATUS_VARIANT: Record<TicketStatus, BadgeVariant> = {
   APPROVED: 'default',
   REJECTED: 'destructive',
   CLOSED: 'outline',
+  IN_FULFILLMENT: 'secondary',
+  FULFILLED: 'default',
+  CHANGES_REQUESTED: 'outline',
+  CANCELLED: 'outline',
 };
 
 export const PRIORITY_VARIANT: Record<TicketPriority, BadgeVariant> = {

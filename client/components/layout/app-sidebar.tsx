@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useSearchParams, usePathname } from 'next/navigation';
 import { WorkflowIcon } from 'lucide-react';
 import {
   Sidebar,
@@ -21,6 +21,13 @@ import { UserMenu } from './user-menu';
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const search = useSearchParams();
+  const current =
+    pathname === '/tickets' && search.get('queue') === 'review'
+      ? '/tickets?queue=review'
+      : pathname === '/tickets' && search.has('mine')
+        ? '/tickets?mine=1'
+        : pathname;
   const { data: user } = useCurrentUser();
   const items = NAV_ITEMS.filter(
     (item) => !item.roles || (user && item.roles.includes(user.role)),
@@ -46,7 +53,7 @@ export function AppSidebar() {
                 ? items.map((item) => (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
-                        isActive={isNavActive(pathname, item.href)}
+                        isActive={isNavActive(current, item.href)}
                         render={<Link href={item.href} />}
                       >
                         <item.icon />

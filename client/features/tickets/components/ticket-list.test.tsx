@@ -150,6 +150,8 @@ describe('TicketList', () => {
     renderWithQuery(<TicketList />);
 
     expect(await screen.findByText('Ada Admin')).toBeInTheDocument();
-    expect(screen.getByText('Unassigned')).toBeInTheDocument();
+    expect(
+      screen.getByRole('cell', { name: 'Unassigned' }),
+    ).toBeInTheDocument();
   });
 });

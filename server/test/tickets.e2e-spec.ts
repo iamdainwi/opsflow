@@ -13,6 +13,7 @@ import { eq, users, type MySql2Database } from '../src/database/index.js';
 
 // Rate limits are raised so repeated runs don't trip them; limiting itself is covered in rate-limit.e2e-spec.ts.
 vi.hoisted(() => {
+  process.env.ALLOW_REGISTRATION = 'true';
   process.env.RATE_LIMIT_LOGIN = '1000';
   process.env.RATE_LIMIT_GENERAL = '100000';
 });

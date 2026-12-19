@@ -126,3 +126,100 @@
     @apply font-sans;
   }
 }
+
+:root:not(.dark) {
+  --background: #f6f8fb;
+  --foreground: #172840;
+  --card-foreground: #172840;
+  --primary: #08665e;
+  --primary-foreground: #fff;
+  --ring: #14877b;
+  --sidebar: #10263b;
+  --sidebar-foreground: #eef6ff;
+  --sidebar-accent: #204258;
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: #284258;
+  --muted: #ecf1f7;
+  --muted-foreground: #52647a;
+  --border: #dce4ed;
+  --input: #cbd6e1;
+}
+.dark {
+  --primary: #5edac8;
+  --primary-foreground: #062926;
+  --sidebar: #101c29;
+  --sidebar-foreground: #edf7ff;
+  --sidebar-accent: #244254;
+  --sidebar-border: #324452;
+}
+.brand {
+  background:
+    radial-gradient(ellipse at 100% 88%, #15776f, transparent 55%),
+    linear-gradient(145deg, #0f1e32, #153854);
+}
+.panel {
+  @apply rounded-2xl border bg-card p-5 text-card-foreground shadow-xs md:p-7;
+}
+.stack {
+  @apply grid gap-4;
+}
+.stack label {
+  @apply grid min-w-0 gap-1.5 text-sm font-medium;
+}
+.stack input:not([type='checkbox']),
+.stack select,
+.stack textarea,
+.control {
+  @apply w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal text-foreground;
+}
+.hint {
+  @apply text-sm leading-relaxed text-muted-foreground;
+}
+.cta {
+  @apply rounded-lg bg-primary px-4 py-2 text-center text-sm font-medium text-primary-foreground;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+[data-slot='table-container'] {
+  @apply rounded-lg bg-card;
+}
+[data-slot='sidebar-menu-button'][data-active='true'] {
+  box-shadow: inset 3px 0 #63e3ca;
+}
+@media (max-width: 760px) {
+  .request-table thead {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .request-table tbody,
+  .request-table table {
+    display: block;
+  }
+  .request-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0.6rem;
+  }
+  .request-table td:first-child {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .request-table td:not(:first-child) {
+    font-size: 0.75rem;
+    padding: 0.35rem;
+  }
+  .request-table td:nth-last-child(2)::before {
+    content: 'Due ';
+  }
+  .request-table td:last-child::before {
+    content: 'Created ';
+  }
+}

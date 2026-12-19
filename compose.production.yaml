@@ -1,0 +1,99 @@
+name: opsflow-prod
+x-runtime: &runtime
+  NODE_ENV: production
+  DATABASE_URL: mysql://opsflow:${MYSQL_PASSWORD:?}@database:3306/opsflow
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:?}
+  PUBLIC_URL: https://${DOMAIN:?}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+services:
+  database:
+    restart: unless-stopped
+    image: mysql:9.7.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+      MYSQL_DATABASE: opsflow
+      MYSQL_USER: opsflow
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: ['CMD-SHELL','mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [redis:/data]
+    healthcheck:
+      test: ['CMD','redis-cli','ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: ${REGISTRY:-opsflow}/api:${VERSION:-0.2.0}
+    build: ./server
+    environment:
+      RESTRICT_RUNTIME: "true"
+      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD:?}@database:3306/opsflow
+    command: ['node','dist/database/migrate.js']
+    depends_on:
+      database: {condition: service_healthy}
+  api:
+    image: ${REGISTRY:-opsflow}/api:${VERSION:-0.2.0}
+    restart: unless-stopped
+    command: ['node','dist/main.js']
+    environment:
+      <<: *runtime
+      SETUP_TOKEN: ${SETUP_TOKEN:?}
+      TRUST_PROXY_HOPS: 1
+      RATE_LIMIT_LOGIN: 15
+      RATE_LIMIT_GENERAL: 240
+      UPLOAD_PATH: /app/attachments
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      AWS_REGION: ${AWS_REGION:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    volumes: [uploads:/app/attachments]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ['CMD','node','-e',"fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      retries: 5
+  worker:
+    image: ${REGISTRY:-opsflow}/api:${VERSION:-0.2.0}
+    restart: unless-stopped
+    command: ['node','dist/worker.js']
+    environment: *runtime
+    depends_on:
+      api: {condition: service_healthy}
+  web:
+    image: ${REGISTRY:-opsflow}/web:${VERSION:-0.2.0}
+    build: ./client
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${DOMAIN:?}
+      API_URL: http://api:3000
+    depends_on:
+      api: {condition: service_healthy}
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports: ['80:80','443:443']
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro',certs:/data]
+    depends_on: [web]
+volumes:
+  mysql:
+  redis:
+  uploads:
+  certs:

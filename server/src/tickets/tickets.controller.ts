@@ -20,6 +20,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { STAFF_ROLES } from '../common/roles.js';
 import {
   AssignTicketDto,
+  PolicyDto,
   CreateCommentDto,
   CreateTicketDto,
   ListTicketsQueryDto,
@@ -50,7 +51,7 @@ export class TicketsController {
   @ApiCreatedResponse({ type: TicketDto })
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateTicketDto) {
-    return this.tickets.create(user, dto);
+    return this.tickets.submit(user, dto);
   }
 
   @ApiOperation({ summary: 'List tickets; employees only see their own' })
@@ -70,6 +71,21 @@ export class TicketsController {
     return this.stats.getStats();
   }
 
+  @Get('catalog') catalog() {
+    return this.tickets.catalog();
+  }
+  @Roles('admin') @Post('catalog') configure(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: PolicyDto,
+  ) {
+    return this.tickets.configure(user, dto);
+  }
+  @Roles(...STAFF_ROLES) @Get('report') report(
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.tickets.report(from, to);
+  }
   @ApiOkResponse({ type: TicketDto })
   @Get(':id')
   findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
@@ -79,13 +95,12 @@ export class TicketsController {
   @ApiOperation({ summary: 'Transition status (manager/admin)' })
   @ApiOkResponse({ type: TicketDto })
   @Patch(':id/status')
-  @Roles(...STAFF_ROLES)
   changeStatus(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() dto: UpdateStatusDto,
   ) {
-    return this.tickets.changeStatus(user, id, dto.status);
+    return this.tickets.changeStatus(user, id, dto.status, dto);
   }
 
   @ApiOperation({
@@ -99,7 +114,7 @@ export class TicketsController {
     @Param('id') id: string,
     @Body() dto: AssignTicketDto,
   ) {
-    return this.tickets.assign(user, id, dto.assigneeId);
+    return this.tickets.assign(user, id, dto.assigneeId, dto);
   }
 
   @ApiOperation({

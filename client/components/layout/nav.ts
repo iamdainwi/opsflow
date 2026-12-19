@@ -1,4 +1,10 @@
 import {
+  SettingsIcon,
+  ShieldIcon,
+  BellIcon,
+  ListChecksIcon,
+  ClipboardIcon,
+  BookIcon,
   LayoutDashboardIcon,
   PlusCircleIcon,
   TicketIcon,
@@ -16,8 +22,21 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { title: 'Tickets', href: '/tickets', icon: TicketIcon },
-  { title: 'New ticket', href: '/tickets/new', icon: PlusCircleIcon },
+  { title: 'Requests', href: '/tickets', icon: TicketIcon },
+  { title: 'Service catalog', href: '/tickets/new', icon: PlusCircleIcon },
+  {
+    title: 'My approvals',
+    href: '/tickets?queue=review',
+    icon: ListChecksIcon,
+    roles: ['manager', 'admin'],
+  },
+  {
+    title: 'Assigned to me',
+    href: '/tickets?mine=1',
+    icon: ClipboardIcon,
+    roles: ['manager', 'admin'],
+  },
+  { title: 'Notifications', href: '/notifications', icon: BellIcon },
   {
     title: 'Dashboard',
     href: '/dashboard',
@@ -30,6 +49,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: UsersIcon,
     roles: ['manager', 'admin'],
   },
+  {
+    title: 'Workspace settings',
+    href: '/settings',
+    icon: SettingsIcon,
+    roles: ['admin'],
+  },
+  { title: 'Security', href: '/security', icon: ShieldIcon },
+  { title: 'Help', href: '/help', icon: BookIcon },
 ];
 
 export const isNavActive = (pathname: string, href: string) =>

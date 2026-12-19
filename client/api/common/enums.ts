@@ -5,6 +5,10 @@ export const TICKET_STATUSES = [
   'APPROVED',
   'REJECTED',
   'CLOSED',
+  'CHANGES_REQUESTED',
+  'IN_FULFILLMENT',
+  'FULFILLED',
+  'CANCELLED',
 ] as const;
 export const TICKET_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export const TICKET_CATEGORIES = [
@@ -18,6 +22,11 @@ export const AUDIT_ACTIONS = [
   'TICKET_STATUS_CHANGED',
   'TICKET_RESUBMITTED',
   'USER_ROLE_CHANGED',
+  'ACCOUNT_CHANGED',
+  'POLICY_CHANGED',
+  'COMMENT_ADDED',
+  'ATTACHMENT_ADDED',
+  'ATTACHMENT_REMOVED',
 ] as const;
 
 export type Role = (typeof ROLES)[number];

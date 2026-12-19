@@ -1,5 +1,6 @@
 'use client';
 
+import { HeaderTools } from '@/features/workspace';
 import { Suspense, type ReactNode } from 'react';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -19,9 +20,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AppSidebar />
         </Suspense>
         <SidebarInset>
-          <header className="flex h-12 items-center gap-2 border-b px-4">
+          <header className="flex h-14 bg-card items-center gap-2 border-b px-4">
             <SidebarTrigger />
             <Separator orientation="vertical" className="h-4" />
+            <HeaderTools />
           </header>
           <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             {children}

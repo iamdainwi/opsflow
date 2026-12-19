@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
+  IsBoolean,
+  IsObject,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -22,7 +24,28 @@ import {
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+export class PolicyDto {
+  @IsIn(['access', 'equipment', 'software']) kind:
+    'access' | 'equipment' | 'software';
+  @IsString() reviewer: string;
+  @IsString() owner: string;
+  @IsString() escalation: string;
+  @IsIn(TICKET_PRIORITIES) priority: TicketPriority;
+  @IsInt() @Min(1) @Max(240) reviewHours: number;
+  @IsInt() @Min(1) @Max(240) fulfillHours: number;
+}
+class Version {
+  @IsOptional() @IsInt() @Min(1) version?: number;
+}
 export class CreateTicketDto {
+  @IsOptional() @IsInt() @Min(1) policyId?: number;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  @IsOptional()
+  @IsObject()
+  answers?: Record<string, string>;
   @IsString()
   @IsNotEmpty()
   @MaxLength(256)
@@ -46,7 +69,14 @@ export class CreateTicketDto {
   priority?: TicketPriority;
 }
 
-export class ResubmitTicketDto {
+export class ResubmitTicketDto extends Version {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  @IsOptional()
+  @IsObject()
+  answers?: Record<string, string>;
   @IsString()
   @IsNotEmpty()
   @MaxLength(256)
@@ -75,6 +105,11 @@ export class ResubmitTicketDto {
 }
 
 export class ListTicketsQueryDto {
+  @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @IsOptional()
+  @IsIn(['pending', 'review', 'unassigned', 'overdue', 'mine', 'due'])
+  queue?: string;
+  @IsOptional() @IsIn(['oldest', 'newest', 'deadline']) sort?: string;
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -112,19 +147,22 @@ export class ListTicketsQueryDto {
   assigneeId?: string;
 }
 
-export class UpdateStatusDto {
+export class UpdateStatusDto extends Version {
+  @IsOptional() @IsString() @MaxLength(2000) reason?: string;
   @ApiProperty({ enum: TICKET_STATUSES })
   @IsIn(TICKET_STATUSES)
   status: TicketStatus;
 }
 
-export class AssignTicketDto {
+export class AssignTicketDto extends Version {
+  @IsOptional() @IsString() @MaxLength(2000) reason?: string;
   @IsString()
   @IsNotEmpty()
   assigneeId: string;
 }
 
 export class CreateCommentDto {
+  @IsOptional() @IsBoolean() internal?: boolean;
   @IsString()
   @IsNotEmpty()
   @MaxLength(5000)

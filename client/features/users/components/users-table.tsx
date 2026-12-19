@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { Invite, Suspend } from '@/features/workspace';
 import { ROLES, type Role } from '@/api';
 import { PageHeader } from '@/components/layout/page-header';
 import { OptionSelect } from '@/components/shared/option-select';
@@ -24,6 +26,12 @@ export function UsersTable() {
   const { data: me } = useCurrentUser();
   const users = useUsers();
   const updateRole = useUpdateRole();
+  const [q, search] = useState('');
+  const [page, go] = useState(0);
+  const filtered =
+    users.data?.filter((u) =>
+      (u.name + ' ' + u.email).toLowerCase().includes(q.toLowerCase()),
+    ) ?? [];
   const isAdmin = me?.role === 'admin';
 
   return (
@@ -36,6 +44,31 @@ export function UsersTable() {
             : 'People in your organization.'
         }
       />
+      {isAdmin && <Invite />}
+      <input
+        aria-label="Search users"
+        className="control max-w-sm"
+        value={q}
+        placeholder="Search by name or email"
+        onChange={(e) => {
+          go(0);
+          search(e.target.value);
+        }}
+      />
+      {filtered.length > 25 && (
+        <div className="flex gap-4">
+          <button disabled={!page} onClick={() => go(page - 1)}>
+            Previous
+          </button>
+          Page {page + 1}
+          <button
+            disabled={(page + 1) * 25 >= filtered.length}
+            onClick={() => go(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
       {users.isError ? (
         <QueryError error={users.error} retry={() => users.refetch()} />
       ) : !users.data ? (
@@ -48,10 +81,11 @@ export function UsersTable() {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead>Access</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.data.map((user) => (
+              {filtered.slice(page * 25, page * 25 + 25).map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">{user.name}</TableCell>
                   <TableCell>{user.email}</TableCell>
@@ -71,6 +105,15 @@ export function UsersTable() {
                         {humanize(user.role)}
                         {user.id === me?.id && ' (you)'}
                       </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {isAdmin && user.id !== me?.id ? (
+                      <Suspend user={user} />
+                    ) : user.suspended ? (
+                      'Suspended'
+                    ) : (
+                      'Active'
                     )}
                   </TableCell>
                 </TableRow>

@@ -28,6 +28,9 @@ export function TicketFilters({
   showMine,
 }: TicketFiltersProps) {
   const hasFilters = !!(
+    filters.q ||
+    filters.sort ||
+    filters.queue ||
     filters.status ||
     filters.priority ||
     filters.category ||
@@ -70,6 +73,9 @@ export function TicketFilters({
           variant="ghost"
           onClick={() =>
             onChange({
+              q: undefined,
+              queue: undefined,
+              sort: undefined,
               status: undefined,
               priority: undefined,
               category: undefined,

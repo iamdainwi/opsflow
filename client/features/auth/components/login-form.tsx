@@ -43,7 +43,13 @@ export function LoginForm() {
         <CardDescription>Use your work email and password.</CardDescription>
       </CardHeader>
       <form
-        onSubmit={handleSubmit((values) => login.mutate(values))}
+        onSubmit={handleSubmit((values) =>
+          login.mutate(
+            values.code
+              ? values
+              : { email: values.email, password: values.password },
+          ),
+        )}
         noValidate
       >
         <CardContent>
@@ -73,6 +79,17 @@ export function LoginForm() {
               />
               <FieldError errors={[errors.password]} />
             </Field>
+            <Field>
+              <FieldLabel htmlFor="code">
+                Authenticator or recovery code
+              </FieldLabel>
+              <Input
+                id="code"
+                autoComplete="one-time-code"
+                placeholder="If enabled"
+                {...register('code')}
+              />
+            </Field>
           </FieldGroup>
         </CardContent>
         <CardFooter className="flex-col gap-3">
@@ -80,15 +97,10 @@ export function LoginForm() {
             {login.isPending && <Loader2Icon className="animate-spin" />}
             Sign in
           </Button>
-          <p className="text-sm text-muted-foreground">
-            No account?{' '}
-            <Link
-              href="/register"
-              className="text-foreground underline underline-offset-4"
-            >
-              Create one
-            </Link>
-          </p>
+          <div className="flex flex-wrap justify-center gap-3 text-sm text-primary">
+            <Link href="/forgot">Forgot password?</Link>
+            <Link href="/enroll">Set up authenticator</Link>
+          </div>
         </CardFooter>
       </form>
     </Card>

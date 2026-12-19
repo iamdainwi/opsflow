@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Self-hosted access, equipment and software requests for IT teams.">
+<title>OpsFlow · Self-hosted IT requests</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:#122940;font:16px/1.6 system-ui,sans-serif}nav,section,footer{max-width:1150px;margin:auto;padding:28px}nav,footer,.links{display:flex;align-items:center;gap:22px;flex-wrap:wrap}nav strong,footer strong{font-size:22px;margin-right:auto}a{color:#07665e;text-decoration-thickness:1px;text-underline-offset:4px}button,.cta{display:inline-block;font:inherit;cursor:pointer;border:none;background:#08665e;color:white;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600}.hero{padding:64px 0;background:radial-gradient(circle at 90% 100%,#12685f,transparent 55%),#10263b;color:white}.hero section,.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:42px}.hero h1{font-size:clamp(40px,5vw,72px);line-height:1.04;letter-spacing:-.055em;margin:20px 0}.hero p{color:#c9dce9;font-size:19px;max-width:440px}.hero a{color:white}.hero .cta{background:#88f0d5;color:#10263b}.kicker{color:#88f0d5;font-weight:650;letter-spacing:.14em;text-transform:uppercase;font-size:13px}.demo,article{background:white;border:1px solid #dde5ee;border-radius:22px;padding:28px;color:#122940}.demo ol{list-style:none;padding:0}.demo li{padding:13px;border-top:1px solid #dde5ee;color:#52647a}.demo li[aria-current]{background:#e3f7f3;color:#075c56;font-weight:650}.demo p{color:#43566d;font-size:16px}.demo button+button{background:#ecf1f7;color:#122940}.links{margin-top:20px}h2{font-size:34px;letter-spacing:-.04em;line-height:1.2}img{width:100%;border:1px solid #dde5ee;border-radius:15px}section{padding-block:48px}pre{background:#10263b;color:white;padding:13px;border-radius:10px;overflow:auto}details{border-top:1px solid #dde5ee;padding:14px 0}summary{cursor:pointer;font-weight:600}.split{grid-template-columns:1fr 1.6fr}.split>*{min-width:0}footer{border-top:1px solid #dde5ee}.offers{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}article strong{display:block;font-size:21px}article span{color:#08665e;font-weight:bold}
+@media(max-width:850px){.hero section,.split,.offers{grid-template-columns:1fr}.hero{padding:16px 0}section{padding-block:28px}nav{gap:12px}}
+</style></head>
+<body><nav><strong>⌘ OpsFlow</strong><a href="#tour">Tour</a><a href="#install">Install</a><a href="#support">Support</a><a href="https://github.com/iamdainwi/opsflow">GitHub ↗</a></nav>
+<main><div class="hero"><section><div><span class="kicker">Self-hosted IT service desk</span><h1>Know who owns the next step.</h1>
+<p>Give your team one place to request access, equipment and software. Track each decision through delivery on infrastructure you control.</p>
+<div class="links"><a class="cta" href="#install">Install OpsFlow</a><a href="#tour">See the catalog ↓</a></div></div>
+<div class="demo"><small>INTERACTIVE EXAMPLE · REQ-000124</small><h2>Design software license</h2><ol><li>01 &nbsp; Submit request</li><li>02 &nbsp; Review and approve</li><li>03 &nbsp; Fulfill request</li><li>04 &nbsp; Confirm delivery</li></ol><p aria-live="polite" id="detail"></p><div class="links"><button id="advance">Submit</button><button id="reset">Reset</button></div></div></section></div>
+<section class="split" id="tour"><div><h2>Three services, ready to configure.</h2><p>Employees provide the details IT needs on the first pass. Set a reviewer, fulfillment owner, working hours and escalation contact for each service.</p><p>Keep decisions, comments, delivery notes and timestamps together. Check overdue work and export a report for review.</p></div><a href="catalog.png"><img src="catalog.png" width="1360" style="height:auto" alt="Employee service catalog with Access, Equipment and Software request cards"></a></section>
+<section class="split" id="install"><h2>Run your own instance.</h2><div>Start on a Linux host with Docker Compose and a DNS name. Replace the example domain with your own.<pre>git clone https://github.com/iamdainwi/opsflow.git
+cd opsflow
+./opsflow install it.example.com</pre><a href="https://github.com/iamdainwi/opsflow/blob/main/docs/operations.md">Installation and recovery guide</a></div></section>
+<section id="support"><h2>Community software and optional support</h2><p>Proposed pilot pricing in USD. Contact the maintainer to confirm availability and scope.</p>
+<div class="offers"><article><strong>Community</strong><span>Free</span><p>MIT license and self-service documentation.</p></article>
+<article><strong>Assisted setup</strong><span>$299 once</span><p>Installation, configuration and an administrator walkthrough.</p></article>
+<article><strong>Professional</strong><span>$499 / year</span><p>Email support and upgrade guidance.</p></article>
+<article><strong>Business</strong><span>$1,499 / year</span><p>Priority support and scheduled maintenance reviews.</p></article></div>
+<p><a href="https://github.com/iamdainwi/opsflow/issues/new?title=Pilot%20inquiry">Open a public pilot inquiry on GitHub</a> · Keep private data out of public issues.</p></section>
+<section><h2>Common questions</h2>
+<details><summary>Where does our data go?</summary>Requests live in your MySQL instance and images stay in local storage or a bucket you configure. Email uses your chosen SMTP relay. The interactive example on this page uses only local sample data.</details>
+<details><summary>What safeguards are included?</summary>Administrator MFA, revocable sessions, an audit trail and separate review and delivery responsibilities. Customers manage the host, backups, access policies and upgrades.</details>
+<details><summary>Does approving access provision it automatically?</summary>No. The assigned IT owner grants access in the target system and records completion. The requester confirms that it works.</details></section></main>
+<footer><strong>OpsFlow</strong><a href="https://github.com/iamdainwi/opsflow/blob/main/LICENSE">MIT license</a><a href="https://github.com/iamdainwi/opsflow/blob/main/CHANGELOG.md">Release notes</a></footer>
+<script>
+let stage=0
+const detail=document.querySelector('#detail'),advance=document.querySelector('#advance')
+const steps=[['Jo needs one license for a design project. The request includes the vendor and estimated cost.','Submit request'],['Rae reviews the cost and justification. The delivery owner will receive the approved request.','Approve'],['Kai assigns the license and records a completion note for Jo.','Mark fulfilled'],['Jo checks that the application opens and the license works.','Confirm delivery'],['Closed. Jo can see who approved the request and when Kai delivered the license.','Start again']]
+function render(){document.querySelectorAll('.demo li').forEach((item,i)=>{if(stage===i)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current')});detail.textContent=steps[stage][0];advance.textContent=steps[stage][1]}
+advance.onclick=()=>{stage=(stage+1)%steps.length;render()}
+document.querySelector('#reset').onclick=()=>{stage=0;render()}
+render()
+</script></body></html>

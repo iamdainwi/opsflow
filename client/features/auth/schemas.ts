@@ -7,6 +7,7 @@ const password = z
   .max(72, 'Use at most 72 characters');
 
 export const loginSchema = z.object({
+  code: z.string().optional(),
   email,
   password: z.string().min(1, 'Enter your password'),
 });

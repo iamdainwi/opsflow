@@ -7,6 +7,7 @@ import type { UsersService } from '../users/users.service.js';
 
 describe('AuthService', () => {
   const users = {
+    openSession: vi.fn().mockResolvedValue('session'),
     create: vi.fn(),
     findByEmailWithPassword: vi.fn(),
   };
@@ -57,6 +58,7 @@ describe('AuthService', () => {
       user: { id: '1', name: 'Ada', email: 'a@x.com', role: 'manager' },
     });
     expect(jwt.signAsync).toHaveBeenCalledWith({
+      sid: 'session',
       sub: '1',
       email: 'a@x.com',
       role: 'manager',
