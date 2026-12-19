@@ -32,7 +32,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
       JWT_SECRET: ci-only-secret-at-least-32-characters-long
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -62,7 +62,7 @@ jobs:
       JWT_SECRET: ci-only-secret-at-least-32-characters-long
       RATE_LIMIT_GENERAL: 500
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
